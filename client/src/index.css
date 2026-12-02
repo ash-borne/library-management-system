@@ -1,0 +1,279 @@
+:root {
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --text: #1f2328;
+  --muted: #5f6670;
+  --border: #dcdad5;
+  --accent: #2c5f8a;
+  --accent-soft: #e3edf6;
+  --error: #b42318;
+  --skeleton: #e7e5e0;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16181b;
+    --surface: #1f2226;
+    --text: #e8e6e3;
+    --muted: #a3a8ae;
+    --border: #33373c;
+    --accent: #8cbbe6;
+    --accent-soft: #23313f;
+    --error: #ff8a7a;
+    --skeleton: #2c3035;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  margin: 1.5rem 0 1rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--surface);
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.9rem 0;
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.15rem;
+  text-decoration: none;
+  color: var(--text);
+}
+
+/* Filters: search, genre and sort side by side, stacked on phones */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  flex: 1 1 160px;
+}
+
+.field.search {
+  flex: 2 1 260px;
+}
+
+.field input,
+.field select {
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.result-count {
+  color: var(--muted);
+  margin: 0 0 0.75rem;
+}
+
+/* Responsive grid: as many 220px columns as fit */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.book-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--text);
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.book-card:hover,
+.book-card:focus-visible {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.book-card h2 {
+  font-size: 1.05rem;
+  margin: 0.25rem 0 0;
+}
+
+.author,
+.year {
+  margin: 0;
+  color: var(--muted);
+}
+
+.year {
+  font-size: 0.85rem;
+}
+
+.genre-tag {
+  align-self: flex-start;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 1.5rem 0 2rem;
+}
+
+.message {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  color: var(--muted);
+}
+
+.message.error p {
+  color: var(--error);
+}
+
+/* Book detail page */
+.back-link {
+  display: inline-block;
+  margin-top: 1.25rem;
+}
+
+.detail {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.5rem;
+  margin: 1rem 0 2rem;
+  max-width: 720px;
+}
+
+.detail h1 {
+  margin: 0.5rem 0 0.25rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 1.5rem 0 0;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+/* Skeleton loading placeholders */
+.skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.skeleton {
+  border-radius: 6px;
+  background: var(--skeleton);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.line {
+  height: 14px;
+  width: 100%;
+}
+
+.line.short {
+  width: 35%;
+}
+
+.line.title {
+  height: 20px;
+  width: 80%;
+}
+
+.line.heading {
+  height: 32px;
+  width: 70%;
+  margin: 12px 0;
+}
+
+.detail .line + .line {
+  margin-top: 10px;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+  .book-card {
+    transition: none;
+  }
+}

@@ -1,2 +1,6 @@
 # Real credentials stay local; only .env.example is committed
 .env
+
+# client/.env only holds the public API address (no secrets), and the
+# assignment requires it in the repository
+!client/.env

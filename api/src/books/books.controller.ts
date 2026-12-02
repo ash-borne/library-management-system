@@ -5,6 +5,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseEnumPipe,
   ParseIntPipe,
   Patch,
   Post,
@@ -15,7 +16,8 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { Role } from '../generated/prisma/client';
-import { BooksService } from './books.service';
+import { BooksService, SORT_FIELDS } from './books.service';
+import type { SortField } from './books.service';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
 
@@ -23,7 +25,7 @@ import { UpdateBookDto } from './dto/update-book.dto';
 export class BooksController {
   constructor(private readonly booksService: BooksService) {}
 
-  // GET /books?genreId=1&search=code&page=1&limit=10
+  // GET /books?genreId=1&search=code&page=1&limit=10&sortBy=author
   // Public. Every query parameter is optional.
   @Get()
   findAll(
@@ -31,8 +33,10 @@ export class BooksController {
     @Query('search') search?: string,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page?: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit?: number,
+    @Query('sortBy', new DefaultValuePipe('title'), new ParseEnumPipe(SORT_FIELDS))
+    sortBy?: SortField,
   ) {
-    return this.booksService.findAll({ genreId, search, page, limit });
+    return this.booksService.findAll({ genreId, search, page, limit, sortBy });
   }
 
   @Get(':id')

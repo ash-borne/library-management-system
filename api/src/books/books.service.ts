@@ -12,11 +12,16 @@ import { UpdateBookDto } from './dto/update-book.dto';
 
 const MAX_LIMIT = 100;
 
+// Fields GET /books can be sorted by (A to Z)
+export const SORT_FIELDS = { title: 'title', author: 'author' } as const;
+export type SortField = keyof typeof SORT_FIELDS;
+
 export interface FindBooksQuery {
   genreId?: number;
   search?: string;
   page?: number;
   limit?: number;
+  sortBy?: SortField;
 }
 
 @Injectable()
@@ -35,7 +40,13 @@ export class BooksService {
     }
   }
 
-  async findAll({ genreId, search, page = 1, limit = 10 }: FindBooksQuery) {
+  async findAll({
+    genreId,
+    search,
+    page = 1,
+    limit = 10,
+    sortBy = 'title',
+  }: FindBooksQuery) {
     // Keep paging values in a safe range
     const currentPage = Math.max(1, page);
     const take = Math.min(Math.max(1, limit), MAX_LIMIT);
@@ -59,7 +70,8 @@ export class BooksService {
         where,
         skip,
         take,
-        orderBy: { title: 'asc' },
+        // Title breaks ties, so books by one author stay in a stable order
+        orderBy: [{ [sortBy]: 'asc' }, { title: 'asc' }, { id: 'asc' }],
         include: { genre: true },
       }),
       this.prisma.book.count({ where }),
