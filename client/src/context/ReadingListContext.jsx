@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useReducer, useState } from 'react';
+import { createContext, useContext, useEffect, useReducer } from 'react';
 import { useAuth } from './AuthContext.jsx';
 
 const ReadingListContext = createContext(null);
@@ -17,19 +17,27 @@ function readList(key) {
   }
 }
 
+// State: { key, books } - the books, and the localStorage key they belong to
 function readingListReducer(state, action) {
   switch (action.type) {
     case 'ADD_BOOK':
       // Ignore a book that is already on the list
-      return state.some((book) => book.id === action.book.id)
+      return state.books.some((book) => book.id === action.book.id)
         ? state
-        : [...state, action.book];
+        : { ...state, books: [...state.books, action.book] };
     case 'REMOVE_BOOK':
-      return state.filter((book) => book.id !== action.id);
+      return { ...state, books: state.books.filter((book) => book.id !== action.id) };
     case 'CLEAR_LIST':
-      return [];
-    case 'LOAD_LIST':
-      return action.books;
+      return { ...state, books: [] };
+    case 'SWITCH_LIST': {
+      // The user logged in or out. On login, the books added as a guest
+      // are merged into the account's saved list.
+      const { key, saved, mergeCurrent } = action;
+      const books = mergeCurrent
+        ? [...saved, ...state.books.filter((b) => !saved.some((s) => s.id === b.id))]
+        : saved;
+      return { key, books };
+    }
     default:
       throw new Error(`Unknown reading list action: ${action.type}`);
   }
@@ -40,31 +48,30 @@ export function ReadingListProvider({ children }) {
   const storageKey = storageKeyFor(user);
 
   // Start from the list saved in localStorage
-  const [books, dispatch] = useReducer(readingListReducer, storageKey, readList);
-  const [activeKey, setActiveKey] = useState(storageKey);
+  const [state, dispatch] = useReducer(readingListReducer, storageKey, (key) => ({
+    key,
+    books: readList(key),
+  }));
 
-  // The user logged in or out: switch to that list. On login, the books
-  // added as a guest are merged into the account's saved list.
-  if (activeKey !== storageKey) {
-    const saved = readList(storageKey);
-    const merged =
-      activeKey === GUEST_KEY
-        ? [...saved, ...books.filter((b) => !saved.some((s) => s.id === b.id))]
-        : saved;
-    setActiveKey(storageKey);
-    dispatch({ type: 'LOAD_LIST', books: merged });
-  }
-
-  // Save every change to localStorage
+  // When the user logs in or out, switch to that user's list
   useEffect(() => {
-    localStorage.setItem(activeKey, JSON.stringify(books));
-  }, [activeKey, books]);
+    if (state.key === storageKey) return;
+    dispatch({
+      type: 'SWITCH_LIST',
+      key: storageKey,
+      saved: readList(storageKey),
+      mergeCurrent: state.key === GUEST_KEY,
+    });
+  }, [storageKey, state.key]);
 
-  // Once merged into an account, the guest copy is no longer needed
+  // Save every change to localStorage under the list's own key
   useEffect(() => {
-    if (user) localStorage.removeItem(GUEST_KEY);
-  }, [user]);
+    localStorage.setItem(state.key, JSON.stringify(state.books));
+    // Once a guest list has been merged into an account, drop the guest copy
+    if (state.key !== GUEST_KEY) localStorage.removeItem(GUEST_KEY);
+  }, [state]);
 
+  const { books } = state;
   const value = {
     books,
     count: books.length,

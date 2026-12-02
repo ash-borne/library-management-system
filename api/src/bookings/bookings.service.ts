@@ -69,7 +69,12 @@ export class BookingsService {
             include,
           });
         },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+          // The hosted database is far away, so allow more than the default 5 s
+          maxWait: 10_000,
+          timeout: 15_000,
+        },
       );
     } catch (error) {
       if (isPrismaError(error, TRANSACTION_CONFLICT)) {

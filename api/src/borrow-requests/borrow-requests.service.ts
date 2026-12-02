@@ -31,9 +31,12 @@ const include = {
   user: { select: { id: true, name: true, email: true } },
 } satisfies Prisma.BorrowRequestInclude;
 
-// Serializable: two overlapping transactions cannot both pass the checks
+// Serializable: two overlapping transactions cannot both pass the checks.
+// The hosted database is far away, so allow more than Prisma's default 5 s.
 const SERIALIZABLE = {
   isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+  maxWait: 10_000,
+  timeout: 15_000,
 };
 
 @Injectable()
@@ -62,9 +65,16 @@ export class BorrowRequestsService {
           throw new ConflictException(`You already have an open request for: ${titles}`);
         }
 
-        return tx.borrowRequest.createManyAndReturn({
+        // createMany inserts every request in one query but does not return
+        // them, so fetch them back. The check above guarantees these are the
+        // only open requests this user has for these books.
+        await tx.borrowRequest.createMany({
           data: dto.bookIds.map((bookId) => ({ userId, bookId })),
+        });
+        return tx.borrowRequest.findMany({
+          where: { userId, bookId: { in: dto.bookIds }, status: 'PENDING' },
           include,
+          orderBy: { id: 'asc' },
         });
       }, SERIALIZABLE),
     );
