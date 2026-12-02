@@ -3,9 +3,11 @@ import Navbar from './components/Navbar.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { ReadingListProvider } from './context/ReadingListContext.jsx';
+import AdminPage from './pages/AdminPage.jsx';
 import BookDetail from './pages/BookDetail.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import MyActivityPage from './pages/MyActivityPage.jsx';
 import ReadingListPage from './pages/ReadingListPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import SpaceBookingPage from './pages/SpaceBookingPage.jsx';
@@ -29,6 +31,22 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <SpaceBookingPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/my-activity"
+              element={
+                <ProtectedRoute>
+                  <MyActivityPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute role="LIBRARIAN">
+                  <AdminPage />
                 </ProtectedRoute>
               }
             />

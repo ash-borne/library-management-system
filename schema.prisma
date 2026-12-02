@@ -23,11 +23,13 @@ model User {
   name      String
   // bcrypt hash, never the plain password
   password  String
-  role     Role     @default(PATRON)
+  role      Role     @default(PATRON)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  reviews Review[]
+  reviews        Review[]
+  borrowRequests BorrowRequest[]
+  bookings       Booking[]
 }
 
 model Genre {
@@ -53,7 +55,8 @@ model Book {
   genreId Int
   genre   Genre @relation(fields: [genreId], references: [id], onDelete: Restrict)
 
-  reviews Review[]
+  reviews        Review[]
+  borrowRequests BorrowRequest[]
 
   @@unique([title, author])
   @@index([genreId])
@@ -74,5 +77,74 @@ model Review {
 
   // One review per user per book
   @@unique([bookId, userId])
+  @@index([userId])
+}
+
+// ---------- Borrowing ----------
+
+// PENDING -> APPROVED -> BORROWED -> RETURNED, or REJECTED before pickup
+enum BorrowStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  BORROWED
+  RETURNED
+}
+
+// One request for one book by one user
+model BorrowRequest {
+  id          Int          @id @default(autoincrement())
+  status      BorrowStatus @default(PENDING)
+  requestedAt DateTime     @default(now())
+  borrowedAt  DateTime? // set when the book is picked up
+  dueDate     DateTime? // borrowedAt + loan period
+  returnedAt  DateTime?
+  // Late fee in whole KES, worked out when the book is returned
+  fineAmount  Int          @default(0)
+  updatedAt   DateTime     @updatedAt
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Restrict: a book with borrowing history cannot be deleted
+  bookId Int
+  book   Book @relation(fields: [bookId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([bookId, status])
+  @@index([status])
+}
+
+// ---------- Space booking ----------
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model Space {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  capacity  Int
+  createdAt DateTime @default(now())
+
+  bookings Booking[]
+}
+
+model Booking {
+  id        Int           @id @default(autoincrement())
+  startTime DateTime
+  endTime   DateTime
+  status    BookingStatus @default(CONFIRMED)
+  createdAt DateTime      @default(now())
+
+  spaceId Int
+  space   Space @relation(fields: [spaceId], references: [id], onDelete: Restrict)
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Speeds up the overlap check: bookings for one space by time
+  @@index([spaceId, startTime])
   @@index([userId])
 }

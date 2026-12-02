@@ -1,13 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { formatSlot } from '../utils/format.js';
 
-// Library spaces. Week 5 adds these to the database and API.
-const SPACES = [
-  { id: 'study-room-a', name: 'Study Room A (up to 4 people)' },
-  { id: 'study-room-b', name: 'Study Room B (up to 6 people)' },
-  { id: 'computer-lab', name: 'Computer Lab (up to 12 people)' },
-  { id: 'reading-hall', name: 'Quiet Reading Hall (up to 20 people)' },
-];
+const API_URL = import.meta.env.VITE_API_URL;
 const OPENS = '08:00';
 const CLOSES = '20:00';
 const EMPTY_FORM = { spaceId: '', date: '', startTime: '', endTime: '' };
@@ -40,51 +36,77 @@ function validate(form) {
 }
 
 export default function SpaceBookingPage() {
-  const { user } = useAuth();
+  const { authFetch } = useAuth();
+  const [spaces, setSpaces] = useState([]);
   // Controlled form: React state holds every input's value
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
-  const [booked, setBooked] = useState(null);
+  const [submitError, setSubmitError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [booking, setBooking] = useState(null);
+
+  // The rooms come from GET /spaces
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${API_URL}/spaces`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : []))
+      .then(setSpaces)
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   function handleChange(event) {
     const { name, value } = event.target;
     setForm({ ...form, [name]: value });
     setErrors({ ...errors, [name]: undefined });
+    setSubmitError('');
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     const found = validate(form);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
-    // Week 5: POST this to the API with the JWT from AuthContext
-    setBooked({ ...form, space: SPACES.find((s) => s.id === form.spaceId).name });
-    setForm(EMPTY_FORM);
+    setSubmitting(true);
+    try {
+      // Local date + time -> full ISO time, so the server knows the time zone.
+      // The server checks for clashes and replies 409 if the slot is taken.
+      const created = await authFetch('/bookings', {
+        method: 'POST',
+        body: {
+          spaceId: Number(form.spaceId),
+          startTime: new Date(`${form.date}T${form.startTime}`).toISOString(),
+          endTime: new Date(`${form.date}T${form.endTime}`).toISOString(),
+        },
+      });
+      setBooking(created);
+      setForm(EMPTY_FORM);
+    } catch (err) {
+      setSubmitError(err.message || 'Could not reach the library server.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  if (booked) {
+  if (booking) {
     return (
       <div className="form-page">
-        <h1>Booking request</h1>
+        <h1>Booking confirmed</h1>
         <div className="card summary" role="status">
           <dl className="facts">
             <dt>Space</dt>
-            <dd>{booked.space}</dd>
-            <dt>Date</dt>
-            <dd>{booked.date}</dd>
-            <dt>Time</dt>
-            <dd>
-              {booked.startTime} to {booked.endTime}
-            </dd>
+            <dd>{booking.space.name}</dd>
+            <dt>When</dt>
+            <dd>{formatSlot(booking.startTime, booking.endTime)}</dd>
             <dt>Booked by</dt>
-            <dd>{user.name}</dd>
+            <dd>{booking.user.name}</dd>
           </dl>
           <p className="muted">
-            Not sent yet: the booking service is added in Week 5.
+            See or cancel it in <Link to="/my-activity">My activity</Link>.
           </p>
         </div>
-        <button type="button" onClick={() => setBooked(null)}>
+        <button type="button" onClick={() => setBooking(null)}>
           Book another space
         </button>
       </div>
@@ -109,7 +131,7 @@ export default function SpaceBookingPage() {
     <div className="form-page">
       <h1>Book a space</h1>
       <p className="muted">
-        Open daily from {OPENS} to {CLOSES}.
+        Open daily from {OPENS} to {CLOSES}. Bookings last 15 minutes to 4 hours.
       </p>
 
       <form className="form" onSubmit={handleSubmit} noValidate>
@@ -117,9 +139,9 @@ export default function SpaceBookingPage() {
           <span>Space</span>
           <select {...field('spaceId')}>
             <option value="">Choose a space</option>
-            {SPACES.map((space) => (
+            {spaces.map((space) => (
               <option key={space.id} value={space.id}>
-                {space.name}
+                {space.name} (up to {space.capacity} people)
               </option>
             ))}
           </select>
@@ -146,7 +168,15 @@ export default function SpaceBookingPage() {
           </label>
         </div>
 
-        <button type="submit">Request booking</button>
+        {submitError && (
+          <p className="alert" role="alert">
+            {submitError}
+          </p>
+        )}
+
+        <button type="submit" disabled={submitting}>
+          {submitting ? 'Booking...' : 'Book this space'}
+        </button>
       </form>
     </div>
   );

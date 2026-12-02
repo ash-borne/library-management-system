@@ -6,7 +6,11 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { UNIQUE_VIOLATION, isPrismaError } from '../prisma/prisma-errors';
+import {
+  FOREIGN_KEY_VIOLATION,
+  UNIQUE_VIOLATION,
+  isPrismaError,
+} from '../prisma/prisma-errors';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
 
@@ -117,7 +121,17 @@ export class BooksService {
 
   async remove(id: number) {
     await this.findOne(id);
-    return this.prisma.book.delete({ where: { id } });
+    try {
+      return await this.prisma.book.delete({ where: { id } });
+    } catch (error) {
+      // The schema keeps books that have borrowing history
+      if (isPrismaError(error, FOREIGN_KEY_VIOLATION)) {
+        throw new ConflictException(
+          'This book has borrow requests, so it cannot be deleted',
+        );
+      }
+      throw error;
+    }
   }
 
   private async ensureGenreExists(genreId: number) {

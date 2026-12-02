@@ -1,5 +1,7 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { ApiError, apiErrorMessage } from '../utils/apiError.js';
 
+const API_URL = import.meta.env.VITE_API_URL;
 const STORAGE_KEY = 'auth';
 const AuthContext = createContext(null);
 
@@ -24,25 +26,47 @@ function loadSession() {
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(loadSession);
+  const token = session?.token ?? null;
 
   // Called with the { access_token, user } reply from /auth/login or /auth/register
-  function login({ access_token, user }) {
+  const login = useCallback(({ access_token, user }) => {
     const next = { token: access_token, user };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     setSession(next);
-  }
+  }, []);
 
-  function logout() {
+  const logout = useCallback(() => {
     localStorage.removeItem(STORAGE_KEY);
     setSession(null);
-  }
+  }, []);
 
-  const value = {
-    token: session?.token ?? null,
-    user: session?.user ?? null,
-    login,
-    logout,
-  };
+  // fetch() for protected routes: sends the JWT, parses JSON, and throws an
+  // ApiError on failure. A 401 means the token is no longer valid, so log out.
+  const authFetch = useCallback(
+    async (path, { method = 'GET', body } = {}) => {
+      const res = await fetch(`${API_URL}${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(body ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json().catch(() => null);
+      if (res.status === 401) {
+        logout();
+        throw new ApiError(401, 'Your session has expired. Please log in again.');
+      }
+      if (!res.ok) throw new ApiError(res.status, apiErrorMessage(res.status, data));
+      return data;
+    },
+    [token, logout],
+  );
+
+  const value = useMemo(
+    () => ({ token, user: session?.user ?? null, login, logout, authFetch }),
+    [token, session, login, logout, authFetch],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

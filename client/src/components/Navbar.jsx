@@ -22,6 +22,8 @@ export default function Navbar() {
 
           {user ? (
             <>
+              <NavLink to="/my-activity">My activity</NavLink>
+              {user.role === 'LIBRARIAN' && <NavLink to="/admin">Admin</NavLink>}
               <span className="muted">Hi, {user.name}</span>
               <button type="button" className="link-button" onClick={logout}>
                 Log out
