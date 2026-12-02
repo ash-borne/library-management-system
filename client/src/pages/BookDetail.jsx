@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useReadingList } from '../context/ReadingListContext.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
 export default function BookDetail() {
   // The :id part of /books/:id
   const { id } = useParams();
+  const { hasBook, addBook, removeBook } = useReadingList();
 
   // The reply for the most recent finished request, tagged with its id
   const [result, setResult] = useState({ id: null });
@@ -63,6 +65,17 @@ export default function BookDetail() {
   }
 
   const { book } = result;
+  const onList = hasBook(book.id);
+
+  function toggleReadingList() {
+    if (onList) {
+      removeBook(book.id);
+    } else {
+      // Save only what the reading list page shows
+      const { title, author } = book;
+      addBook({ id: book.id, title, author, genre: book.genre?.name });
+    }
+  }
 
   return (
     <article>
@@ -82,6 +95,15 @@ export default function BookDetail() {
           <dt>Copies in the library</dt>
           <dd>{book.totalCopies}</dd>
         </dl>
+
+        <button
+          type="button"
+          className={onList ? 'secondary' : undefined}
+          onClick={toggleReadingList}
+          aria-pressed={onList}
+        >
+          {onList ? 'Remove from reading list' : 'Add to reading list'}
+        </button>
       </div>
     </article>
   );
